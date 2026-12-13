@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Book a slot</h1>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="crop">Crop</label>
+  <select id="crop" name="crop" required><option value="">Select crop</option>{% for c in crops %}<option>{{ c }}</option>{% endfor %}</select>
+  <label for="q">Approximate quantity (kg)</label><input id="q" name="declared_qty" type="number" min="1" step="any" inputmode="decimal" required>
+  <h2>Choose a time slot</h2>
+  {% for s in slots %}
+  {% set left = s.capacity - s.taken %}
+  <label class="slot" style="font-weight:400">
+    <span><b>{{ s.date }}</b> · {{ s.start }}–{{ s.end }}<br><span class="mut">{{ s.centre_name }} · {{ left if left > 0 else 0 }} of {{ s.capacity }} places left{% if s.mine %} · you already booked this{% endif %}</span></span>
+    <input type="radio" name="slot_id" value="{{ s.id }}" style="width:28px;min-height:28px" {{ 'disabled' if left <= 0 or s.mine }} required>
+  </label>
+  {% else %}<p class="mut">No slots are open yet. Please check again later.</p>{% endfor %}
+  <p><button class="btn block">Book this slot</button></p>
+</form>
+{% endblock %}

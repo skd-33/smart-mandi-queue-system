@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import badge with context %}
+{% block body %}
+<h1>My bookings</h1>
+<a class="btn block" href="{{ url_for('farmer.book') }}">＋ Book a slot</a><br>
+{% for b in active %}
+<div class="card">
+  <div class="mut">{{ b.centre_name }} · {{ b.date }} · {{ b.start }}–{{ b.end }}</div>
+  <div class="token">{{ b.token }}</div>
+  <p>{{ badge(b.status) }} &nbsp; {{ b.crop }}, about {{ '%g'|format(b.declared_qty) }} {{ b.unit }}</p>
+  {% if positions[b.id] %}<div class="mut">Your place in the queue</div><div class="big">{{ positions[b.id] }}</div>{% endif %}
+  <p class="mut">Payment: <b>{{ b.payment_status }}</b></p>
+  <a class="btn sec" href="{{ url_for('farmer.booking', booking_id=b.id) }}">View status</a>
+</div>
+{% else %}<div class="card mut">You have no active booking.</div>{% endfor %}
+{% if notes %}<h2>Updates</h2><div class="card">{% for n in notes %}<div class="slot"><span>{{ n.message }}</span><span class="mut">{{ n.created_at[11:16] }}</span></div>{% endfor %}</div>{% endif %}
+{% if past %}<h2>Earlier</h2>{% for b in past %}
+<div class="card"><b>{{ b.token }}</b> · {{ b.date }} {{ badge(b.status) }} <a href="{{ url_for('farmer.booking', booking_id=b.id) }}">details</a></div>{% endfor %}{% endif %}
+{% endblock %}

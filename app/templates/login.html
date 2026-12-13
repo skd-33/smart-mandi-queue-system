@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block body %}
+<h1>Log in</h1>
+<form class="card" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="phone">Mobile number</label><input id="phone" name="phone" inputmode="numeric" maxlength="10" required>
+  <label for="pw">Password</label><input id="pw" name="password" type="password" required>
+  <p><button class="btn block">Log in</button></p>
+  <p class="mut">New farmer? <a href="{{ url_for('auth.register') }}">Register here</a></p>
+</form>
+<div class="demo"><b>Demo accounts</b> (seed data)<br>Admin: 9000000001 / admin123<br>Farmer: 9000000002 / demo123</div>
+{% endblock %}

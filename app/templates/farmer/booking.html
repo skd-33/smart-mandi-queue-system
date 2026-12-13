@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, timeline, csrf with context %}
+{% block body %}
+<h1>Booking status</h1>
+<div class="card">
+  <div class="mut">{{ b.centre_name }}, {{ b.location }}<br>{{ b.date }} · {{ b.start }}–{{ b.end }}</div>
+  <div class="token">{{ b.token }}</div>
+  <p>{{ badge(b.status) }} &nbsp; {{ b.crop }} · declared {{ '%g'|format(b.declared_qty) }} {{ b.unit }}{% if b.measured_qty %} · measured <b>{{ '%g'|format(b.measured_qty) }} {{ b.unit }}</b>{% endif %}</p>
+  {% if pos %}<div class="mut">Your place in the queue</div><div class="big">{{ pos }}</div><p class="mut">Information only. The centre decides the final order.</p>{% endif %}
+</div>
+{% if b.status in ('CANCELLED','MISSED','REJECTED') %}
+  <div class="flash error">This booking ended: {{ LABELS[b.status] }}.</div>
+{% else %}<div class="card"><b>Progress</b>{{ timeline(b.status) }}{% if b.status == 'ON_HOLD' %}<p class="note">Your crop is on hold. Please ask the centre staff.</p>{% endif %}</div>{% endif %}
+<div class="card"><b>Payment status</b><p><span class="badge {{ 'wait' if b.payment_status != 'Completed' }}">{{ b.payment_status }}</span></p>
+  <p class="mut">This shows the centre's record only. This app does not send or receive money.</p></div>
+{% if can_cancel %}<form method="post" action="{{ url_for('farmer.cancel', booking_id=b.id) }}" onsubmit="return confirm('Cancel this booking?')">{{ csrf() }}<button class="btn warn block">Cancel booking</button></form><br>{% endif %}
+<details class="card"><summary><b>History</b></summary>
+{% for h in history %}<div class="slot"><span>{{ LABELS[h.new_status] }}</span><span class="mut">{{ h.changed_at[5:16].replace('T',' ') }}</span></div>{% endfor %}</details>
+{% endblock %}

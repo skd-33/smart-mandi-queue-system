@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Smart Mandi{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head><body>
+<header class="top">
+  <a class="brand" href="/">🌾 Smart Mandi <small>(prototype)</small></a>
+  {% if user %}
+    {% if user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">Dashboard</a><a href="{{ url_for('admin.slots') }}">Slots</a>
+    {% else %}<a href="{{ url_for('farmer.home') }}">My bookings</a><a href="{{ url_for('farmer.book') }}">Book a slot</a>{% endif %}
+    <span>{{ user.name }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">Log out</button></form>
+  {% endif %}
+</header>
+<main class="{% block mainclass %}{% endblock %}">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main></body></html>

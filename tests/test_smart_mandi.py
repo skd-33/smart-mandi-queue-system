@@ -5,7 +5,7 @@ import pytest
 
 from app import db as dbm
 from app.services import ServiceError, booking as bk, payment, queue, status as st
-from tests.conftest import ADMIN, F1, F2, first_slot, login, post
+from tests.conftest import ADMIN, F1, F2, csrf, first_slot, login, post
 
 
 def make_booking(db, farmer=F1, slot=None):
@@ -36,7 +36,9 @@ def test_anonymous_redirected_to_login(client):
 
 
 def test_post_without_csrf_rejected(client):
-    assert client.post("/login", data={"phone": "9000000002", "password": "demo123"}).status_code == 400
+    r = client.post("/login", data={"phone": "9000000002", "password": "demo123"})
+    assert r.status_code == 302                      # rejected with a friendly redirect...
+    assert client.get("/").headers["Location"].endswith("/login")   # ...and nobody was logged in
 
 
 # ---- T3-T6 booking
@@ -201,3 +203,54 @@ def test_admin_next_redirect_not_open(app):
     a = app.test_client(); login(a, "9000000001", "admin123")
     r = post(a, "/admin/booking/1/action", action="bogus", next="//evil.com")
     assert "evil.com" not in r.headers.get("Location", "")
+
+
+# ---- regression tests for bugs found in review
+def test_nan_inf_quantity_rejected(db):
+    for bad in ("nan", "inf", "1e999999", "0", "-1", "abc", "9999999"):
+        with pytest.raises(ServiceError):
+            bk.create_booking(db, 2, first_slot(db), "Wheat", bad)
+    assert db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+
+
+def test_crop_must_be_from_list(db):
+    with pytest.raises(ServiceError, match="list"):
+        bk.create_booking(db, 2, first_slot(db), "<script>", 10)
+
+
+def test_slot_validation(db):
+    for day, s, e in (("2020-01-01", "06:00", "07:00"), ("2026-99-99", "06:00", "07:00"),
+                      ("2999-01-01", "9:00", "10:00"), ("2999-01-01", "07:00", "06:00")):
+        with pytest.raises(ServiceError):
+            bk.create_slot(db, 1, day, s, e, 5)
+
+
+def test_ended_slot_cannot_be_booked(db):
+    from app.db import today
+    sid = db.execute("INSERT INTO slots (centre_id,date,start,end,capacity) VALUES (1,?,'00:00','00:01',5)",
+                     (today(),)).lastrowid
+    with pytest.raises(ServiceError, match="ended"):
+        make_booking(db, F1, sid)
+
+
+def test_checkin_only_on_slot_date(db):
+    sid = db.execute("INSERT INTO slots (centre_id,date,start,end,capacity) VALUES (1,'2999-01-01','06:00','07:00',5)").lastrowid
+    bid = make_booking(db, F1, sid)
+    st.change_status(db, bid, st.CONFIRMED, ADMIN)
+    with pytest.raises(ServiceError, match="date"):
+        st.check_in(db, bid, ADMIN)
+
+
+def test_same_browser_second_login_and_stale_tab(app):
+    """One cookie jar = every tab shares one session. Logged-in users are not shown /login again,
+    and a stale farmer tab cannot act after the browser became admin."""
+    b = app.test_client()
+    login(b, "9000000002", "demo123")
+    assert b.get("/login").status_code == 302                     # no silent account swap
+    stale = csrf(b)
+    post(b, "/logout"); login(b, "9000000001", "admin123")        # "other tab" logs in as admin
+    conn = dbm.connect(app.config["DATABASE"])
+    r = b.post("/farmer/book", data={"csrf_token": stale, "slot_id": first_slot(conn),
+                                     "crop": "Wheat", "declared_qty": "10"})
+    assert r.status_code == 302 and conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+    assert b.get("/farmer/").status_code == 403                    # admin still cannot use farmer pages

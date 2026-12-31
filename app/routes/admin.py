@@ -1,8 +1,6 @@
-from datetime import date
-
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
-from app.db import get_db
+from app.db import get_db, today
 from app.routes import current_user, login_required
 from app.services import ServiceError, booking as bk, payment, queue, status as st
 
@@ -27,7 +25,7 @@ def _centre(db, user):
 def dashboard():
     db, u = get_db(), current_user()
     centre = _centre(db, u)
-    day = request.args.get("date") or date.today().isoformat()
+    day = request.args.get("date") or today()
     slots = [s for s in bk.slots_with_availability(db, centre["id"], day) if s["date"] == day]
     rows = db.execute(DETAIL_SQL + "WHERE s.centre_id = ? AND s.date = ? ORDER BY s.start, b.id",
                       (centre["id"], day)).fetchall()
@@ -49,7 +47,7 @@ def slots():
         except ServiceError as e:
             flash(str(e), "error")
         return redirect(url_for("admin.slots"))
-    return render_template("admin/slots.html", centre=centre, today=date.today().isoformat(),
+    return render_template("admin/slots.html", centre=centre, today=today(),
                            slots=bk.slots_with_availability(db, centre["id"]))
 
 

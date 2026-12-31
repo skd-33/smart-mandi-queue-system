@@ -39,7 +39,7 @@ def book():
             return redirect(url_for("farmer.booking", booking_id=bid))
         except ServiceError as e:
             flash(str(e), "error")
-    slots = bk.slots_with_availability(db, farmer_id=u["id"])
+    slots = bk.slots_with_availability(db, farmer_id=u["id"], open_only=True)
     return render_template("farmer/book.html", slots=slots, crops=bk.CROPS)
 
 

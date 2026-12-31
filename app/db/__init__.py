@@ -3,6 +3,7 @@ import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from flask import current_app, g
 
@@ -51,5 +52,17 @@ def transaction(db):
         db.execute("COMMIT")
 
 
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def now_dt():
+    """Current India time (naive). Servers usually run in UTC, which would put 'today' 5.5 h behind."""
+    return datetime.now(IST).replace(tzinfo=None)
+
+
+def today():
+    return now_dt().date().isoformat()
+
+
 def now():
-    return datetime.now().isoformat(timespec="microseconds")
+    return now_dt().isoformat(timespec="microseconds")

@@ -1,4 +1,5 @@
 import re
+import secrets
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -24,6 +25,8 @@ def index():
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
+    if current_user() is not None:
+        return redirect(url_for("auth.index"))
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         phone = request.form.get("phone", "").strip()
@@ -50,6 +53,10 @@ def register():
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    # One browser holds ONE session cookie shared by all its tabs, so a second login would silently
+    # replace the first. Send logged-in users to their home page instead; they must log out to switch.
+    if current_user() is not None:
+        return redirect(url_for("auth.index"))
     if request.method == "POST":
         phone = request.form.get("phone", "").strip()
         row = get_db().execute("SELECT * FROM users WHERE phone = ?", (phone,)).fetchone()
@@ -58,6 +65,7 @@ def login():
         else:
             session.clear()
             session["user_id"] = row["id"]
+            session["csrf"] = secrets.token_hex(16)
             return redirect(url_for("auth.index"))
     return render_template("login.html")
 

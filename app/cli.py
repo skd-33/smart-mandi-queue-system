@@ -52,16 +52,18 @@ def register(app):
                 "Set a strong ADMIN_PASSWORD environment variable before seeding in production."
             )
         conn = dbm.connect(app.config["DATABASE"])
-        if prod:
-            created = seed_demo(conn, pw, include_demo_farmers=False)
-            click.echo(
-                "Admin account, centre, and slots created (no demo farmer accounts in production)."
-                if created else "Database already has users; nothing changed."
-            )
-        else:
-            created = seed_demo(conn, pw or "admin123", include_demo_farmers=True)
-            click.echo("Demo data created." if created else "Database already has users; nothing changed.")
-        conn.close()
+        try:
+            if prod:
+                created = seed_demo(conn, pw, include_demo_farmers=False)
+                click.echo(
+                    "Admin account, centre, and slots created (no demo farmer accounts in production)."
+                    if created else "Database already has users; nothing changed."
+                )
+            else:
+                created = seed_demo(conn, pw or "admin123", include_demo_farmers=True)
+                click.echo("Demo data created." if created else "Database already has users; nothing changed.")
+        finally:
+            conn.close()
 
     @app.cli.command("create-admin")
     @click.option("--phone", prompt=True)

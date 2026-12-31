@@ -349,3 +349,37 @@ def test_seed_script_dev_prints_demo_credentials_when_default(tmp_path):
     roles = sorted(r["role"] for r in conn.execute("SELECT role FROM users").fetchall())
     conn.close()
     assert roles == ["admin", "farmer", "farmer", "farmer"]
+
+
+def test_seed_cli_closes_connection_on_error(tmp_path, monkeypatch):
+    from app import cli, create_app
+    path = str(tmp_path / "cli_close.sqlite")
+    test_app = create_app({"TESTING": True, "DATABASE": path, "SECRET_KEY": "test-secret"})
+    monkeypatch.delenv("APP_ENV", raising=False)
+    seen_closed = []
+    real_connect = dbm.connect
+
+    class TrackingConn:
+        def __init__(self, inner):
+            self._inner = inner
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+            self._inner.close()
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    def fake_connect(db_path):
+        return TrackingConn(real_connect(db_path))
+
+    def boom(conn, *args, **kwargs):
+        seen_closed.append(conn)
+        raise RuntimeError("seed failure")
+
+    monkeypatch.setattr(dbm, "connect", fake_connect)
+    monkeypatch.setattr(cli, "seed_demo", boom)
+    res = test_app.test_cli_runner().invoke(args=["seed"])
+    assert res.exit_code != 0
+    assert len(seen_closed) == 1 and seen_closed[0].closed is True

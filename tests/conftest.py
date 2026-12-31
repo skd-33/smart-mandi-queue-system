@@ -49,5 +49,7 @@ def post(client, url, **data):
 
 
 def first_slot(db, cap=None):
-    q = "SELECT id FROM slots ORDER BY date, start"
-    return db.execute(q).fetchone()["id"]
+    """A slot dated today (India time) open all day, so tests do not depend on the clock."""
+    from app.db import today
+    db.execute("INSERT OR IGNORE INTO slots (centre_id,date,start,end,capacity) VALUES (1,?,'00:00','23:59',50)", (today(),))
+    return db.execute("SELECT id FROM slots WHERE date=? AND start='00:00'", (today(),)).fetchone()["id"]

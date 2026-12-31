@@ -8,5 +8,5 @@
   <p><button class="btn block">Log in</button></p>
   <p class="mut">New farmer? <a href="{{ url_for('auth.register') }}">Register here</a></p>
 </form>
-<div class="demo"><b>Demo accounts</b> (seed data)<br>Admin: 9000000001 / admin123<br>Farmer: 9000000002 / demo123</div>
+{% if config.SHOW_DEMO_LOGINS %}<div class="demo"><b>Demo accounts</b> (seed data)<br>Admin: 9000000001 / admin123<br>Farmer: 9000000002 / demo123</div>{% endif %}
 {% endblock %}

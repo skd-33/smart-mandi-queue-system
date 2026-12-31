@@ -1,7 +1,7 @@
 """Status state machine (Table 4.2 of the report). The only code allowed to
 change a booking's status; every change writes a status_history row."""
-from app.db import now, transaction
-from app.services import ServiceError
+from app.db import now, today, transaction
+from app.services import ServiceError, parse_qty
 
 SLOT_BOOKED, CONFIRMED, ARRIVED, WAITING = "SLOT_BOOKED", "CONFIRMED", "ARRIVED", "WAITING"
 WEIGHING, COMPLETED, ON_HOLD = "WEIGHING", "COMPLETED", "ON_HOLD"
@@ -69,6 +69,9 @@ def check_in(db, booking_id, actor):
         raise ServiceError("Only the centre administrator can check farmers in.")
     with transaction(db):
         b = _booking(db, booking_id)
+        slot_day = db.execute("SELECT date FROM slots WHERE id = ?", (b["slot_id"],)).fetchone()["date"]
+        if slot_day != today():
+            raise ServiceError("Check-in is possible only on the slot's date.")
         _apply(db, b, ARRIVED, actor["id"], ", checked_in_at = '%s'" % now())
         b = _booking(db, booking_id)
         _apply(db, b, WAITING, actor["id"])
@@ -77,12 +80,7 @@ def check_in(db, booking_id, actor):
 def record_quantity(db, booking_id, measured_qty, actor):
     if actor["role"] != "admin":
         raise ServiceError("Only the centre administrator can record quantities.")
-    try:
-        qty = float(measured_qty)
-    except (TypeError, ValueError):
-        raise ServiceError("Measured quantity must be a number.")
-    if qty <= 0:
-        raise ServiceError("Measured quantity must be greater than zero.")
+    qty = parse_qty(measured_qty, "Measured quantity")
     with transaction(db):
         b = _booking(db, booking_id)
         if b["status"] != WEIGHING:

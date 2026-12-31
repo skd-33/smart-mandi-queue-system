@@ -1,2 +1,4 @@
 Flask>=3.0
+gunicorn>=22.0
+tzdata
 pytest>=8.0

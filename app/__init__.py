@@ -1,20 +1,31 @@
 import os
 import secrets
 
-from flask import Flask, abort, request, session
+from flask import Flask, flash, redirect, request, session, url_for
 
 from app import db as dbm
 
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
+    prod = os.environ.get("APP_ENV") == "production"
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
-        DATABASE=os.path.join(app.instance_path, "smartmandi.sqlite"),
+        DATABASE=os.environ.get("DATABASE_PATH") or os.path.join(app.instance_path, "smartmandi.sqlite"),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=prod,
+        SHOW_DEMO_LOGINS=not prod,
     )
     if test_config:
         app.config.update(test_config)
+    if prod:
+        if app.config["SECRET_KEY"] in ("dev-only-change-me", "change-me", ""):
+            raise RuntimeError("Set a strong SECRET_KEY environment variable in production.")
+        from werkzeug.middleware.proxy_fix import ProxyFix  # behind the host's HTTPS proxy
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(app.config["DATABASE"])), exist_ok=True)
     if not os.path.exists(app.config["DATABASE"]):
         dbm.init_db(app.config["DATABASE"])
     app.teardown_appcontext(dbm.close_db)
@@ -24,8 +35,11 @@ def create_app(test_config=None):
     def csrf_protect():
         if request.method == "POST":
             token = session.get("csrf")
-            if not token or token != request.form.get("csrf_token"):
-                abort(400, "Invalid or missing CSRF token.")
+            if not token or not secrets.compare_digest(token, request.form.get("csrf_token", "")):
+                # Usually a stale tab: another tab logged in/out, which replaces the shared session cookie.
+                flash("Your session changed (for example you logged in or out in another tab). "
+                      "Nothing was saved - please try again.", "error")
+                return redirect(url_for("auth.index"))
 
     @app.context_processor
     def inject_helpers():

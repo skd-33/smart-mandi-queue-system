@@ -100,12 +100,12 @@ flask --app app seed
 Expected output:
 
 ```text
-Demo data created.
+Admin account, centre, and slots created (no demo farmer accounts in production).
 ```
 
 *(If you run it again later when users already exist, it safely prints `Database already has users; nothing changed.`)*
 
-To create a real admin account instead of using demo users:
+To create an additional real admin account directly:
 
 ```bash
 flask --app app create-admin
@@ -116,9 +116,9 @@ flask --app app create-admin
 1. Go back to the **Web** tab.
 2. Click the green **Reload `<YOUR_USERNAME>.pythonanywhere.com`** button.
 3. Open `https://<YOUR_USERNAME>.pythonanywhere.com` in your browser.
-4. Log in with:
+4. Log in as:
    - **Admin:** `9000000001` / `<YOUR_ADMIN_PASSWORD>`
-   - **Demo farmers:** `9000000002` (or `9000000003`, `9000000004`) / `demo123`
+   - **Farmers:** No demo farmer accounts are created in production. Farmers register their own accounts at `/register`.
 
 ## Troubleshooting
 

@@ -9,18 +9,24 @@ from app import db as dbm
 from app.db import now_dt
 
 
-def seed_demo(conn, admin_pw="admin123"):
-    """Clearly labelled DEMO data only."""
+WEAK_PASSWORDS = ("", "admin123", "change-me", "pick-a-strong-one")
+
+
+def seed_demo(conn, admin_pw="admin123", include_demo_farmers=True):
+    """Seed initial data. Demo farmer accounts are only created when include_demo_farmers=True."""
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
         return False
+    admin_name = "Demo Admin" if include_demo_farmers else "Centre Admin"
+    centre_location = "Bengaluru, Karnataka (demo data)" if include_demo_farmers else "Bengaluru, Karnataka"
     conn.execute("BEGIN")
     conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,?)",
-                 ("Demo Admin", "9000000001", generate_password_hash(admin_pw), "admin"))
-    for i, nm in enumerate(["Demo Farmer 1", "Demo Farmer 2", "Demo Farmer 3"], start=2):
-        conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,?)",
-                     (nm, f"900000000{i}", generate_password_hash("demo123"), "farmer"))
+                 (admin_name, "9000000001", generate_password_hash(admin_pw), "admin"))
+    if include_demo_farmers:
+        for i, nm in enumerate(["Demo Farmer 1", "Demo Farmer 2", "Demo Farmer 3"], start=2):
+            conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,?)",
+                         (nm, f"900000000{i}", generate_password_hash("demo123"), "farmer"))
     conn.execute("INSERT INTO centres (name, location, admin_id) VALUES (?,?,1)",
-                 ("Demo APMC Yard", "Bengaluru, Karnataka (demo data)"))
+                 ("Demo APMC Yard" if include_demo_farmers else "APMC Yard", centre_location))
     for d in range(3):
         day = (now_dt().date() + timedelta(days=d)).isoformat()
         for start, end, cap in (("06:00", "08:00", 5), ("08:00", "10:00", 5), ("10:00", "12:00", 3)):
@@ -39,9 +45,22 @@ def register(app):
     @app.cli.command("seed")
     def seed_cmd():
         dbm.init_db(app.config["DATABASE"])
+        prod = os.environ.get("APP_ENV") == "production"
+        pw = os.environ.get("ADMIN_PASSWORD", "")
+        if prod and pw in WEAK_PASSWORDS:
+            raise click.ClickException(
+                "Set a strong ADMIN_PASSWORD environment variable before seeding in production."
+            )
         conn = dbm.connect(app.config["DATABASE"])
-        pw = os.environ.get("ADMIN_PASSWORD", "admin123")  # set ADMIN_PASSWORD when deploying
-        click.echo("Demo data created." if seed_demo(conn, pw) else "Database already has users; nothing changed.")
+        if prod:
+            created = seed_demo(conn, pw, include_demo_farmers=False)
+            click.echo(
+                "Admin account, centre, and slots created (no demo farmer accounts in production)."
+                if created else "Database already has users; nothing changed."
+            )
+        else:
+            created = seed_demo(conn, pw or "admin123", include_demo_farmers=True)
+            click.echo("Demo data created." if created else "Database already has users; nothing changed.")
         conn.close()
 
     @app.cli.command("create-admin")

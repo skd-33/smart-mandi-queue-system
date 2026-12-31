@@ -254,3 +254,98 @@ def test_same_browser_second_login_and_stale_tab(app):
                                      "crop": "Wheat", "declared_qty": "10"})
     assert r.status_code == 302 and conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
     assert b.get("/farmer/").status_code == 403                    # admin still cannot use farmer pages
+
+
+# ---- production seeding security tests
+def test_seed_cli_production_requires_strong_admin_password(tmp_path, monkeypatch):
+    from app import create_app
+    path = str(tmp_path / "prod_bad.sqlite")
+    prod_app = create_app({"TESTING": True, "DATABASE": path, "SECRET_KEY": "test-secret"})
+    runner = prod_app.test_cli_runner()
+    monkeypatch.setenv("APP_ENV", "production")
+    for bad_pw in ("", "admin123", "change-me", "pick-a-strong-one"):
+        if bad_pw:
+            monkeypatch.setenv("ADMIN_PASSWORD", bad_pw)
+        else:
+            monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+        res = runner.invoke(args=["seed"])
+        assert res.exit_code != 0
+        assert "ADMIN_PASSWORD" in res.output
+        conn = dbm.connect(path)
+        assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+        conn.close()
+
+
+def test_seed_cli_production_creates_only_admin_no_demo_farmers(tmp_path, monkeypatch):
+    from werkzeug.security import check_password_hash
+    from app import create_app
+    path = str(tmp_path / "prod_ok.sqlite")
+    prod_app = create_app({"TESTING": True, "DATABASE": path, "SECRET_KEY": "test-secret"})
+    runner = prod_app.test_cli_runner()
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", "S3cure!ProdPass99")
+    res = runner.invoke(args=["seed"])
+    assert res.exit_code == 0
+    assert "no demo farmer accounts" in res.output
+    assert "admin123" not in res.output and "demo123" not in res.output
+    conn = dbm.connect(path)
+    users = conn.execute("SELECT phone, role, password_hash FROM users").fetchall()
+    conn.close()
+    assert len(users) == 1
+    assert users[0]["role"] == "admin" and users[0]["phone"] == "9000000001"
+    assert check_password_hash(users[0]["password_hash"], "S3cure!ProdPass99")
+    assert not check_password_hash(users[0]["password_hash"], "admin123")
+
+
+def test_seed_script_never_prints_default_password_with_custom_admin_pw(tmp_path):
+    import os
+    import subprocess
+    import sys
+    path = str(tmp_path / "script_dev_custom.sqlite")
+    custom = "MyCustom!DevPass42"
+    env = {**os.environ, "DATABASE_PATH": path, "ADMIN_PASSWORD": custom}
+    env.pop("APP_ENV", None)
+    proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=env)
+    assert proc.returncode == 0
+    assert "admin123" not in proc.stdout
+    assert custom not in proc.stdout
+    assert "custom ADMIN_PASSWORD" in proc.stdout
+
+
+def test_seed_script_production_no_demo_farmers_or_credentials(tmp_path):
+    import os
+    import subprocess
+    import sys
+    path = str(tmp_path / "script_prod.sqlite")
+    custom = "MyProd!StrongPass88"
+    bad_env = {**os.environ, "APP_ENV": "production", "SECRET_KEY": "x" * 32, "DATABASE_PATH": path}
+    bad_env.pop("ADMIN_PASSWORD", None)
+    bad_proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=bad_env)
+    assert bad_proc.returncode != 0
+    assert "ADMIN_PASSWORD" in bad_proc.stderr
+
+    ok_env = {**bad_env, "ADMIN_PASSWORD": custom}
+    ok_proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=ok_env)
+    assert ok_proc.returncode == 0
+    assert "admin123" not in ok_proc.stdout and "demo123" not in ok_proc.stdout and custom not in ok_proc.stdout
+    conn = dbm.connect(path)
+    roles = [r["role"] for r in conn.execute("SELECT role FROM users").fetchall()]
+    conn.close()
+    assert roles == ["admin"]
+
+
+def test_seed_script_dev_prints_demo_credentials_when_default(tmp_path):
+    import os
+    import subprocess
+    import sys
+    path = str(tmp_path / "script_dev_default.sqlite")
+    env = {**os.environ, "DATABASE_PATH": path}
+    env.pop("APP_ENV", None)
+    env.pop("ADMIN_PASSWORD", None)
+    proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=env)
+    assert proc.returncode == 0
+    assert "admin123" in proc.stdout and "demo123" in proc.stdout
+    conn = dbm.connect(path)
+    roles = sorted(r["role"] for r in conn.execute("SELECT role FROM users").fetchall())
+    conn.close()
+    assert roles == ["admin", "farmer", "farmer", "farmer"]

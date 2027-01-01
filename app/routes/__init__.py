@@ -21,7 +21,7 @@ def login_required(role):
         def wrapped(*a, **kw):
             u = current_user()
             if u is None:
-                return redirect(url_for("auth.login"))
+                return redirect(url_for("auth.admin_login" if role == "admin" else "auth.login"))
             if u["role"] != role:
                 abort(403)
             return view(*a, **kw)

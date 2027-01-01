@@ -129,3 +129,10 @@ flask --app app create-admin
 ## Updating the live site later
 In a Bash console: `cd ~/smart-mandi-queue-system && git pull`, then press **Reload** on the Web tab.
 The database is not touched by updates (no schema changes), so existing users and bookings are kept.
+
+## Adding the 3 demo farmers to the live site
+In a Bash console (with your virtualenv active and the same environment variables as the web app):
+`flask --app app seed-farmers`
+It creates Manjunath Gowda (9000000002 / manjunath@123), Basavaraj Patil (9000000003 / basavaraj@123) and
+Lakshmi Naik (9000000004 / lakshmi@123). Safe to run twice. These passwords are guessable: use them for the
+demo only, and share the farmer login with friends rather than posting it publicly.

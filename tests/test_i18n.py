@@ -91,8 +91,10 @@ def test_404_and_403_pages_translated(client):
     assert b"Page not found" in client.get("/nope").data
     client.set_cookie("lang", "kn")
     assert "ಪುಟ ಸಿಗಲಿಲ್ಲ".encode() in client.get("/nope").data
-    login(client, "9000000002", "demo123")
-    r = client.get("/admin/")
+    login(client, "9000000002", "manjunath@123")
+    with client.session_transaction() as s:           # force a farmer-area session that holds the owner id
+        s["user_id"] = 1
+    r = client.get("/farmer/")
     assert r.status_code == 403 and "ಅನುಮತಿ ಇಲ್ಲ".encode() in r.data
 
 
@@ -101,7 +103,7 @@ def test_all_pages_render_in_kannada(app, db):
     f, a = app.test_client(), app.test_client()
     for c in (f, a):
         c.set_cookie("lang", "kn")
-    login(f, "9000000002", "demo123"); login(a, "9000000001", "admin123")
+    login(f, "9000000002", "manjunath@123"); login(a, "9000000001", "admin123")
     sid = first_slot(db)
     r = post(f, "/farmer/book", slot_id=sid, crop="Wheat", declared_qty="300")
     assert r.status_code == 302

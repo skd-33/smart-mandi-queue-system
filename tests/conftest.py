@@ -31,19 +31,25 @@ F1 = {"id": 2, "role": "farmer"}
 F2 = {"id": 3, "role": "farmer"}
 
 
-def csrf(client):
-    client.get("/login")
-    with client.session_transaction() as s:
+ADMIN_PHONE = "9000000001"
+
+
+def csrf(client, admin=False):
+    client.get("/admin/login" if admin else "/login")
+    with client.session_transaction(path="/admin/" if admin else "/") as s:
         return s["csrf"]
 
 
 def login(client, phone, pw):
-    return client.post("/login", data={"phone": phone, "password": pw, "csrf_token": csrf(client)})
+    admin = phone == ADMIN_PHONE
+    return client.post("/admin/login" if admin else "/login",
+                       data={"phone": phone, "password": pw, "csrf_token": csrf(client, admin)})
 
 
 def post(client, url, **data):
-    csrf(client)
-    with client.session_transaction() as s:
+    admin = url.startswith("/admin")
+    csrf(client, admin)
+    with client.session_transaction(path="/admin/" if admin else "/") as s:
         data["csrf_token"] = s.get("csrf", "")
     return client.post(url, data=data)
 

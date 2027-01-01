@@ -11,3 +11,8 @@
 {% endfor %}
 </ol>
 {% endmacro %}
+{% macro password_field(id, label) %}
+<label for="{{ id }}">{{ label }}</label>
+<div class="pw"><input id="{{ id }}" name="password" type="password" required autocomplete="current-password">
+<button type="button" class="pwtoggle" data-for="{{ id }}" data-show="{{ _('Show') }}" data-hide="{{ _('Hide') }}">{{ _("Show") }}</button></div>
+{% endmacro %}

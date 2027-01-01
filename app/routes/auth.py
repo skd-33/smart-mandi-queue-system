@@ -52,26 +52,49 @@ def register():
     return render_template("register.html")
 
 
-@bp.route("/login", methods=["GET", "POST"])
-def login():
-    # One browser holds ONE session cookie shared by all its tabs, so a second login would silently
-    # replace the first. Send logged-in users to their home page instead; they must log out to switch.
-    if current_user() is not None:
-        return redirect(url_for("auth.index"))
+def _home(user):
+    return redirect(url_for("admin.dashboard" if user["role"] == "admin" else "farmer.home"))
+
+
+def _login(role):
+    # Farmers and mandi owners use separate login pages AND separate session cookies (see app/sessions.py),
+    # so both can be open in one browser. A user who is already logged in here goes straight to their home page.
+    u = current_user()
+    if u is not None:
+        return _home(u)
     if request.method == "POST":
         phone = request.form.get("phone", "").strip()
         row = get_db().execute("SELECT * FROM users WHERE phone = ?", (phone,)).fetchone()
         if row is None or not check_password_hash(row["password_hash"], request.form.get("password", "")):
             flash(tr("Wrong mobile number or password."), "error")
+        elif row["role"] != role:
+            flash(tr("This is a mandi owner account. Please use the Mandi owner login." if row["role"] == "admin"
+                     else "This is a farmer account. Please use the Farmer login."), "error")
         else:
             session.clear()
             session["user_id"] = row["id"]
             session["csrf"] = secrets.token_hex(16)
-            return redirect(url_for("auth.index"))
-    return render_template("login.html")
+            return _home(row)
+    return render_template("login.html", role=role)
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    return _login("farmer")
+
+
+@bp.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    return _login("admin")
 
 
 @bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("auth.login"))
+
+
+@bp.route("/admin/logout", methods=["POST"])
+def admin_logout():
+    session.clear()
+    return redirect(url_for("auth.admin_login"))

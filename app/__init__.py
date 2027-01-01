@@ -30,6 +30,8 @@ def create_app(test_config=None):
     if not os.path.exists(app.config["DATABASE"]):
         dbm.init_db(app.config["DATABASE"])
     app.teardown_appcontext(dbm.close_db)
+    from app.sessions import RoleSessionInterface
+    app.session_interface = RoleSessionInterface()
 
     # --- CSRF protection for every POST ---
     @app.before_request
@@ -40,7 +42,8 @@ def create_app(test_config=None):
                 # Usually a stale tab: another tab logged in/out, which replaces the shared session cookie.
                 flash(tr("Your session changed (for example you logged in or out in another tab). "
                          "Nothing was saved - please try again."), "error")
-                return redirect(url_for("auth.index"))
+                owner = request.path.startswith("/admin")  # flash lives in that area's own session cookie
+                return redirect(url_for("admin.dashboard" if owner else "auth.index"))
 
     @app.context_processor
     def inject_helpers():

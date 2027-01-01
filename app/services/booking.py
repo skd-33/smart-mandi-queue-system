@@ -27,6 +27,27 @@ def slots_with_availability(db, centre_id=None, from_date=None, farmer_id=None, 
     return db.execute(q, args).fetchall()
 
 
+def open_dates(slots):
+    """[(date, places_left)] for dates that still have a slot that has not ended (mandi owner decides these)."""
+    out = {}
+    for s in slots:
+        out[s["date"]] = out.get(s["date"], 0) + (0 if s["mine"] else max(s["capacity"] - s["taken"], 0))
+    return sorted(out.items())
+
+
+def bookings_by_slot(db, centre_id, from_date=None):
+    """{slot_id: [booking rows with farmer name/phone/crop]} for the mandi owner's slot list."""
+    rows = db.execute(
+        "SELECT b.slot_id, b.token, b.status, u.name AS farmer_name, u.phone, p.crop, p.declared_qty, p.unit"
+        " FROM bookings b JOIN slots s ON s.id = b.slot_id JOIN users u ON u.id = b.farmer_id"
+        " JOIN procurement_records p ON p.booking_id = b.id"
+        " WHERE s.centre_id = ? AND s.date >= ? ORDER BY b.id", (centre_id, from_date or today())).fetchall()
+    out = {}
+    for r in rows:
+        out.setdefault(r["slot_id"], []).append(r)
+    return out
+
+
 def create_slot(db, centre_id, day, start, end, capacity):
     try:
         capacity = int(capacity)

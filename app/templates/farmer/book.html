@@ -1,19 +1,26 @@
 {% extends "base.html" %}
 {% block body %}
 <h1>{{ _("Book a slot") }}</h1>
+<h2>{{ _("Choose a date") }}</h2>
+<div class="chips">
+{% for d, left in dates %}<a class="chip {{ 'on' if d == chosen }} {{ 'full' if left <= 0 }}" href="{{ url_for('farmer.book', date=d) }}"><b>{{ d }}</b><small>{{ _("{left} places left", left=left) if left > 0 else _("Full") }}</small></a>
+{% else %}<p class="mut">{{ _("No dates are open yet. Please check again later.") }}</p>{% endfor %}
+</div>
+{% if chosen %}
 <form method="post" class="card">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="date" value="{{ chosen }}">
   <label for="crop">{{ _("Crop") }}</label>
   <select id="crop" name="crop" required><option value="">{{ _("Select crop") }}</option>{% for c in crops %}<option value="{{ c }}">{{ _(c) }}</option>{% endfor %}</select>
   <label for="q">{{ _("Approximate quantity (kg)") }}</label><input id="q" name="declared_qty" type="number" min="1" step="any" inputmode="decimal" required>
-  <h2>{{ _("Choose a time slot") }}</h2>
+  <h2>{{ _("Choose a time slot") }} · {{ chosen }}</h2>
   {% for s in slots %}
   {% set left = s.capacity - s.taken %}
   <label class="slot" style="font-weight:400">
-    <span><b>{{ s.date }}</b> · {{ s.start }}–{{ s.end }}<br><span class="mut">{{ tr_data(s.centre_name) }} · {{ _("{left} of {cap} places left", left=(left if left > 0 else 0), cap=s.capacity) }}{% if s.mine %} · {{ _("you already booked this") }}{% endif %}</span></span>
+    <span><b>{{ s.start }}–{{ s.end }}</b><br><span class="mut">{{ tr_data(s.centre_name) }} · {{ _("{left} of {cap} places left", left=(left if left > 0 else 0), cap=s.capacity) }}{% if s.mine %} · {{ _("you already booked this") }}{% endif %}</span></span>
     <input type="radio" name="slot_id" value="{{ s.id }}" style="width:28px;min-height:28px" {{ 'disabled' if left <= 0 or s.mine }} required>
   </label>
-  {% else %}<p class="mut">{{ _("No slots are open yet. Please check again later.") }}</p>{% endfor %}
-  <p><button class="btn block">{{ _("Book this slot") }}</button></p>
+  {% endfor %}
+  <p><button class="btn block">{{ _("Get my token") }}</button></p>
 </form>
+{% endif %}
 {% endblock %}

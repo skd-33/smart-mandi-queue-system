@@ -31,6 +31,24 @@ _KN = {
     "(seed data)": "(ಮಾದರಿ ಡೇಟಾ)",
     "Admin": "ಆಡಳಿತಾಧಿಕಾರಿ",
     "Farmer": "ರೈತ",
+    "Mandi owner": "ಮಂಡಿ ಮಾಲೀಕರು",
+    "Farmer login": "ರೈತರ ಲಾಗಿನ್",
+    "Mandi owner login": "ಮಂಡಿ ಮಾಲೀಕರ ಲಾಗಿನ್",
+    "Already registered?": "ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಿದ್ದೀರಾ?",
+    "Hide": "ಮರೆಮಾಡಿ",
+    "Choose a date": "ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ",
+    "{left} places left": "{left} ಸ್ಥಳಗಳು ಉಳಿದಿವೆ",
+    "Full": "ತುಂಬಿದೆ",
+    "No dates are open yet. Please check again later.":
+        "ಇನ್ನೂ ಯಾವುದೇ ದಿನಾಂಕ ತೆರೆದಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೊಮ್ಮೆ ನೋಡಿ.",
+    "Get my token": "ನನ್ನ ಟೋಕನ್ ಪಡೆಯಿರಿ",
+    "Farmers booked": "ಬುಕ್ ಮಾಡಿದ ರೈತರು",
+    "{n} booked": "{n} ಬುಕ್ ಆಗಿವೆ",
+    "Nobody has booked this slot yet.": "ಈ ಸ್ಲಾಟ್ ಅನ್ನು ಇನ್ನೂ ಯಾರೂ ಬುಕ್ ಮಾಡಿಲ್ಲ.",
+    "This is a mandi owner account. Please use the Mandi owner login.":
+        "ಇದು ಮಂಡಿ ಮಾಲೀಕರ ಖಾತೆ. ದಯವಿಟ್ಟು ಮಂಡಿ ಮಾಲೀಕರ ಲಾಗಿನ್ ಬಳಸಿ.",
+    "This is a farmer account. Please use the Farmer login.":
+        "ಇದು ರೈತರ ಖಾತೆ. ದಯವಿಟ್ಟು ರೈತರ ಲಾಗಿನ್ ಬಳಸಿ.",
     "Farmer registration": "ರೈತರ ನೋಂದಣಿ",
     "Your name": "ನಿಮ್ಮ ಹೆಸರು",
     "Password (6+ characters)": "ಪಾಸ್<z>ವರ್ಡ್ (ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು)",
@@ -227,6 +245,9 @@ KN_DATA = {
     "Bengaluru, Karnataka (demo data)": "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ (ಡೆಮೊ ಡೇಟಾ)",
     "Demo Admin": "ಡೆಮೊ ಆಡಳಿತಾಧಿಕಾರಿ",
     "Centre Admin": "ಕೇಂದ್ರದ ಆಡಳಿತಾಧಿಕಾರಿ",
+    "Manjunath Gowda": "ಮಂಜುನಾಥ ಗೌಡ",
+    "Basavaraj Patil": "ಬಸವರಾಜ ಪಾಟೀಲ",
+    "Lakshmi Naik": "ಲಕ್ಷ್ಮಿ ನಾಯಕ",
 }
 
 

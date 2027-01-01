@@ -4,7 +4,7 @@
 <p><a href="{{ url_for('admin.dashboard', date=b.date) }}">{{ _("← Back to dashboard") }}</a></p>
 <h1>{{ b.token }} {{ badge(b.status) }}</h1>
 <div class="grid2">
-<div class="card"><b>{{ b.farmer_name }}</b> · {{ b.phone }}<br>{{ b.date }} · {{ b.start }}–{{ b.end }}<br>{{ _(b.crop) }} · {{ _("declared {qty} {unit}", qty='%g'|format(b.declared_qty), unit=_(b.unit)) }}
+<div class="card"><b>{{ tr_data(b.farmer_name) }}</b> · {{ b.phone }}<br>{{ b.date }} · {{ b.start }}–{{ b.end }}<br>{{ _(b.crop) }} · {{ _("declared {qty} {unit}", qty='%g'|format(b.declared_qty), unit=_(b.unit)) }}
   {% if pos %}<p class="mut">{{ _("Queue position") }}</p><div class="big">{{ pos }}</div>{% endif %}
   {{ timeline(b.status) }}</div>
 <div>

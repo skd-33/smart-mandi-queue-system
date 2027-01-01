@@ -27,8 +27,8 @@ try:
         print("Demo data created." if created else "Database already has users; nothing changed.")
         if created:
             if custom_pw:
-                print("Admin  : 9000000001 / (custom ADMIN_PASSWORD)\nFarmers: 9000000002..4 / demo123")
+                print("Admin  : 9000000001 / (custom ADMIN_PASSWORD)\nFarmers: 9000000002 / manjunath@123, 9000000003 / basavaraj@123, 9000000004 / lakshmi@123")
             else:
-                print("Admin  : 9000000001 / admin123\nFarmers: 9000000002..4 / demo123")
+                print("Admin  : 9000000001 / admin123\nFarmers: 9000000002 / manjunath@123, 9000000003 / basavaraj@123, 9000000004 / lakshmi@123")
 finally:
     conn.close()

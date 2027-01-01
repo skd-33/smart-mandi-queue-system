@@ -11,6 +11,13 @@ from app.db import now_dt
 
 WEAK_PASSWORDS = ("", "admin123", "change-me", "pick-a-strong-one")
 
+# Demo farmers: common Karnataka names, password = first name in lower case + "@123". Demo use only.
+DEMO_FARMERS = (("Manjunath Gowda", "9000000002"), ("Basavaraj Patil", "9000000003"), ("Lakshmi Naik", "9000000004"))
+
+
+def demo_password(name):
+    return name.split()[0].lower() + "@123"
+
 
 def seed_demo(conn, admin_pw="admin123", include_demo_farmers=True):
     """Seed initial data. Demo farmer accounts are only created when include_demo_farmers=True."""
@@ -22,9 +29,9 @@ def seed_demo(conn, admin_pw="admin123", include_demo_farmers=True):
     conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,?)",
                  (admin_name, "9000000001", generate_password_hash(admin_pw), "admin"))
     if include_demo_farmers:
-        for i, nm in enumerate(["Demo Farmer 1", "Demo Farmer 2", "Demo Farmer 3"], start=2):
+        for nm, phone in DEMO_FARMERS:
             conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,?)",
-                         (nm, f"900000000{i}", generate_password_hash("demo123"), "farmer"))
+                         (nm, phone, generate_password_hash(demo_password(nm)), "farmer"))
     conn.execute("INSERT INTO centres (name, location, admin_id) VALUES (?,?,1)",
                  ("Demo APMC Yard" if include_demo_farmers else "APMC Yard", centre_location))
     for d in range(3):
@@ -62,6 +69,22 @@ def register(app):
             else:
                 created = seed_demo(conn, pw or "admin123", include_demo_farmers=True)
                 click.echo("Demo data created." if created else "Database already has users; nothing changed.")
+        finally:
+            conn.close()
+
+    @app.cli.command("seed-farmers")
+    def seed_farmers_cmd():
+        """Add the 3 demo farmers (Karnataka names, password firstname@123) if they are missing. Safe to repeat."""
+        dbm.init_db(app.config["DATABASE"])
+        conn = dbm.connect(app.config["DATABASE"])
+        try:
+            for nm, phone in DEMO_FARMERS:
+                if conn.execute("SELECT 1 FROM users WHERE phone = ?", (phone,)).fetchone():
+                    click.echo(f"{nm} ({phone}): already exists")
+                    continue
+                conn.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,'farmer')",
+                             (nm, phone, generate_password_hash(demo_password(nm))))
+                click.echo(f"{nm}: {phone} / {demo_password(nm)}")
         finally:
             conn.close()
 

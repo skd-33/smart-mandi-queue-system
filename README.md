@@ -14,7 +14,10 @@ pip install -r requirements.txt
 python scripts/seed.py            # creates instance/smartmandi.sqlite with demo data
 python run.py                     # open http://127.0.0.1:5000
 ```
-Demo logins: **Admin** `9000000001 / admin123` · **Farmers** `9000000002`, `9000000003`, `9000000004` / `demo123`
+Demo logins (two separate login pages: **Farmer** `/login` and **Mandi owner** `/admin/login`):
+**Mandi owner** `9000000001 / admin123` · **Farmers** `9000000002 / manjunath@123` (Manjunath Gowda), `9000000003 / basavaraj@123` (Basavaraj Patil), `9000000004 / lakshmi@123` (Lakshmi Naik).
+The farmer and mandi-owner areas use separate session cookies, so one browser can show both at once (farmer in one tab, owner in another).
+To add these 3 farmers to a live site: `flask --app app seed-farmers` (demo use only; the passwords are guessable).
 (or register a new farmer). Set `SECRET_KEY` (see `.env.example`) for anything beyond local demo.
 
 ## Test

@@ -19,9 +19,12 @@ def to_waiting(db, bid):
 
 # ---- T1, T2 authentication
 def test_t1_farmer_cannot_open_admin_routes(client):
-    login(client, "9000000002", "demo123")
-    assert client.get("/admin/").status_code == 403
-    assert client.get("/admin/slots").status_code == 403
+    login(client, "9000000002", "manjunath@123")
+    for url in ("/admin/", "/admin/slots", "/admin/booking/1"):
+        r = client.get(url)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/admin/login")   # no owner session
+    r = post(client, "/admin/booking/1/action", action="confirm")                    # POSTs are refused too
+    assert r.status_code == 302 and "/admin/" in r.headers["Location"]
 
 
 def test_t2_wrong_password_rejected(client):
@@ -36,7 +39,7 @@ def test_anonymous_redirected_to_login(client):
 
 
 def test_post_without_csrf_rejected(client):
-    r = client.post("/login", data={"phone": "9000000002", "password": "demo123"})
+    r = client.post("/login", data={"phone": "9000000002", "password": "manjunath@123"})
     assert r.status_code == 302                      # rejected with a friendly redirect...
     assert client.get("/").headers["Location"].endswith("/login")   # ...and nobody was logged in
 
@@ -182,7 +185,7 @@ def test_t12_data_persists_after_restart(app):
 # ---- end-to-end through the web UI
 def test_web_flow_farmer_books_admin_processes(app):
     f, a = app.test_client(), app.test_client()
-    login(f, "9000000002", "demo123")
+    login(f, "9000000002", "manjunath@123")
     r = f.get("/farmer/book"); assert b"Book a slot" in r.data
     conn = dbm.connect(app.config["DATABASE"]); sid = first_slot(conn)
     r = post(f, "/farmer/book", slot_id=sid, crop="Wheat", declared_qty="300", follow_redirects=False)
@@ -241,19 +244,79 @@ def test_checkin_only_on_slot_date(db):
         st.check_in(db, bid, ADMIN)
 
 
-def test_same_browser_second_login_and_stale_tab(app):
-    """One cookie jar = every tab shares one session. Logged-in users are not shown /login again,
-    and a stale farmer tab cannot act after the browser became admin."""
+def test_farmer_and_mandi_owner_logged_in_together_in_one_browser(app):
+    """Separate session cookies per area: tab 1 = farmer, tab 2 = mandi owner, same browser, both keep working."""
     b = app.test_client()
-    login(b, "9000000002", "demo123")
-    assert b.get("/login").status_code == 302                     # no silent account swap
-    stale = csrf(b)
-    post(b, "/logout"); login(b, "9000000001", "admin123")        # "other tab" logs in as admin
+    login(b, "9000000002", "manjunath@123")
+    login(b, "9000000001", "admin123")                              # "tab 2": owner logs in
+    assert b.get("/farmer/").status_code == 200                      # farmer session still alive
+    assert b.get("/admin/").status_code == 200                       # owner session alive
+    assert b.get("/login").status_code == 302 and b.get("/admin/login").status_code == 302   # no silent swap
     conn = dbm.connect(app.config["DATABASE"])
-    r = b.post("/farmer/book", data={"csrf_token": stale, "slot_id": first_slot(conn),
-                                     "crop": "Wheat", "declared_qty": "10"})
-    assert r.status_code == 302 and conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
-    assert b.get("/farmer/").status_code == 403                    # admin still cannot use farmer pages
+    r = post(b, "/farmer/book", slot_id=first_slot(conn), crop="Wheat", declared_qty="10", date="")
+    assert r.status_code == 302 and conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1
+    post(b, "/logout")                                               # farmer logs out ...
+    assert b.get("/farmer/").status_code == 302                      # ... farmer area closed
+    assert b.get("/admin/").status_code == 200                       # ... owner still logged in
+
+
+def test_each_login_page_rejects_the_other_role(client):
+    r = client.post("/login", data={"phone": "9000000001", "password": "admin123", "csrf_token": csrf(client)})
+    assert b"mandi owner account" in r.data
+    r = client.post("/admin/login", data={"phone": "9000000002", "password": "manjunath@123",
+                                          "csrf_token": csrf(client, admin=True)})
+    assert b"farmer account" in r.data
+    assert client.get("/farmer/").status_code == 302 and client.get("/admin/").status_code == 302
+
+
+def test_wrong_password_never_reveals_role(client):
+    r = client.post("/login", data={"phone": "9000000001", "password": "nope", "csrf_token": csrf(client)})
+    assert b"Wrong mobile number or password" in r.data and b"mandi owner account" not in r.data
+
+
+def test_date_first_booking_page(app, db):
+    f = app.test_client(); login(f, "9000000002", "manjunath@123")
+    from app.db import today
+    first_slot(db)                                                   # a slot today open all day
+    db.execute("INSERT INTO slots (centre_id,date,start,end,capacity) VALUES (1,'2999-05-05','09:00','10:00',2)")
+    page = f.get("/farmer/book?date=2999-05-05").get_data(as_text=True)
+    assert "2999-05-05" in page and today() in page                 # both dates offered
+    assert "09:00–10:00" in page and "00:00–23:59" not in page      # only the chosen date's slots
+    page = f.get("/farmer/book?date=1999-01-01").get_data(as_text=True)   # unknown date falls back
+    assert "Get my token" in page
+    sid = db.execute("SELECT id FROM slots WHERE date='2999-05-05'").fetchone()[0]
+    assert post(f, "/farmer/book", slot_id=sid, crop="Ragi", declared_qty="40", date="2999-05-05").status_code == 302
+    assert db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1
+    assert "1 of 2 places left" in f.get("/farmer/book?date=2999-05-05").get_data(as_text=True)
+
+
+def test_owner_sees_which_farmer_booked_each_slot(app, db):
+    f, a = app.test_client(), app.test_client()
+    login(f, "9000000002", "manjunath@123"); login(a, "9000000001", "admin123")
+    sid = first_slot(db)
+    post(f, "/farmer/book", slot_id=sid, crop="Wheat", declared_qty="100", date="")
+    page = a.get("/admin/slots").get_data(as_text=True)
+    assert "Manjunath Gowda" in page and "9000000002" in page and "SM1-" in page
+
+
+def test_seed_farmers_command_adds_three_karnataka_farmers_once(tmp_path, monkeypatch):
+    from werkzeug.security import check_password_hash
+    from app import create_app
+    path = str(tmp_path / "sf.sqlite")
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", "S3cure!ProdPass99")
+    cfg = {"TESTING": True, "DATABASE": path, "SECRET_KEY": "test-secret"}
+    runner = create_app(cfg).test_cli_runner()
+    assert runner.invoke(args=["seed"]).exit_code == 0                 # production seed: admin only
+    res = runner.invoke(args=["seed-farmers"]); assert res.exit_code == 0
+    assert "manjunath@123" in res.output and "lakshmi@123" in res.output
+    assert "already exists" in runner.invoke(args=["seed-farmers"]).output   # safe to repeat
+    conn = dbm.connect(path)
+    rows = conn.execute("SELECT name, password_hash FROM users WHERE role='farmer' ORDER BY id").fetchall()
+    conn.close()
+    assert [r["name"] for r in rows] == ["Manjunath Gowda", "Basavaraj Patil", "Lakshmi Naik"]
+    assert all(check_password_hash(r["password_hash"], r["name"].split()[0].lower() + "@123") for r in rows)
+
 
 
 # ---- production seeding security tests
@@ -287,7 +350,7 @@ def test_seed_cli_production_creates_only_admin_no_demo_farmers(tmp_path, monkey
     res = runner.invoke(args=["seed"])
     assert res.exit_code == 0
     assert "no demo farmer accounts" in res.output
-    assert "admin123" not in res.output and "demo123" not in res.output
+    assert "admin123" not in res.output and "@123" not in res.output
     conn = dbm.connect(path)
     users = conn.execute("SELECT phone, role, password_hash FROM users").fetchall()
     conn.close()
@@ -327,7 +390,7 @@ def test_seed_script_production_no_demo_farmers_or_credentials(tmp_path):
     ok_env = {**bad_env, "ADMIN_PASSWORD": custom}
     ok_proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=ok_env)
     assert ok_proc.returncode == 0
-    assert "admin123" not in ok_proc.stdout and "demo123" not in ok_proc.stdout and custom not in ok_proc.stdout
+    assert "admin123" not in ok_proc.stdout and "@123" not in ok_proc.stdout and custom not in ok_proc.stdout
     conn = dbm.connect(path)
     roles = [r["role"] for r in conn.execute("SELECT role FROM users").fetchall()]
     conn.close()
@@ -344,7 +407,7 @@ def test_seed_script_dev_prints_demo_credentials_when_default(tmp_path):
     env.pop("ADMIN_PASSWORD", None)
     proc = subprocess.run([sys.executable, "scripts/seed.py"], capture_output=True, text=True, env=env)
     assert proc.returncode == 0
-    assert "admin123" in proc.stdout and "demo123" in proc.stdout
+    assert "admin123" in proc.stdout and "manjunath@123" in proc.stdout
     conn = dbm.connect(path)
     roles = sorted(r["role"] for r in conn.execute("SELECT role FROM users").fetchall())
     conn.close()

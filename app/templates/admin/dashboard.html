@@ -7,13 +7,13 @@
 {% for s in slots %}<div class="slot"><span><b>{{ s.start }}–{{ s.end }}</b></span><span>{{ _("{taken} / {cap} booked", taken=s.taken, cap=s.capacity) }}</span></div>{% else %}<p class="mut">{{ _("No slots on this date.") }} <a href="{{ url_for('admin.slots') }}">{{ _("Create slots") }}</a></p>{% endfor %}</div></div>
 <div><h2>{{ _("Queue (check-in order)") }}</h2><div class="card">
 {% if serving %}<p class="note">{{ _("Now at weighing:") }} {% for s in serving %}<b>{{ s.token }}</b>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
-{% for w in waiting %}<div class="slot"><span><span class="big" style="font-size:1.4rem">{{ loop.index }}</span> &nbsp;<b>{{ w.token }}</b> {{ w.farmer_name }}<br><span class="mut">{{ _(w.crop) }}, {{ '%g'|format(w.declared_qty) }} {{ _(w.unit) }}</span></span>
+{% for w in waiting %}<div class="slot"><span><span class="big" style="font-size:1.4rem">{{ loop.index }}</span> &nbsp;<b>{{ w.token }}</b> {{ tr_data(w.farmer_name) }}<br><span class="mut">{{ _(w.crop) }}, {{ '%g'|format(w.declared_qty) }} {{ _(w.unit) }}</span></span>
   <form method="post" action="{{ url_for('admin.action', booking_id=w.id) }}">{{ csrf() }}<input type="hidden" name="action" value="weigh"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn sm">{{ _("Start weighing") }}</button></form></div>
 {% else %}<p class="mut">{{ _("Nobody is waiting.") }}</p>{% endfor %}</div></div>
 </div>
 <h2>{{ _("All bookings") }}</h2>
 <div class="tablewrap"><table><tr><th>{{ _("Token") }}</th><th>{{ _("Farmer") }}</th><th>{{ _("Slot") }}</th><th>{{ _("Crop") }}</th><th>{{ _("Status") }}</th><th>{{ _("Payment") }}</th><th>{{ _("Next") }}</th></tr>
-{% for r in rows %}<tr><td><a href="{{ url_for('admin.booking', booking_id=r.id) }}">{{ r.token }}</a></td><td>{{ r.farmer_name }}<br><span class="mut">{{ r.phone }}</span></td><td>{{ r.start }}</td><td>{{ _(r.crop) }}<br><span class="mut">{{ '%g'|format(r.declared_qty) }} {{ _(r.unit) }}</span></td><td>{{ badge(r.status) }}</td><td>{{ _(r.payment_status) }}</td>
+{% for r in rows %}<tr><td><a href="{{ url_for('admin.booking', booking_id=r.id) }}">{{ r.token }}</a></td><td>{{ tr_data(r.farmer_name) }}<br><span class="mut">{{ r.phone }}</span></td><td>{{ r.start }}</td><td>{{ _(r.crop) }}<br><span class="mut">{{ '%g'|format(r.declared_qty) }} {{ _(r.unit) }}</span></td><td>{{ badge(r.status) }}</td><td>{{ _(r.payment_status) }}</td>
 <td>{% set a = {'SLOT_BOOKED':('confirm','Confirm'),'CONFIRMED':('checkin','Check in')}.get(r.status) %}
 {% if a %}<form method="post" action="{{ url_for('admin.action', booking_id=r.id) }}">{{ csrf() }}<input type="hidden" name="action" value="{{ a[0] }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn sm">{{ _(a[1]) }}</button></form>
 {% else %}<a class="btn sm sec" href="{{ url_for('admin.booking', booking_id=r.id) }}">{{ _("Open") }}</a>{% endif %}</td></tr>

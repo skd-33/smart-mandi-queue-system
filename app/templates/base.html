@@ -17,7 +17,7 @@
   {% set other = 'en' if lang == 'kn' else 'kn' %}
   <a class="langsw" href="{{ url_for('set_lang', code=other, next=request.full_path.rstrip('?')) }}" lang="{{ other }}" title="{{ _('Language') }}">{{ LANGS[other] }}</a>
   {% if user %}
-    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">{{ _("Log out") }}</button></form>
+    <form method="post" action="{{ url_for('auth.admin_logout' if user.role == 'admin' else 'auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">{{ _("Log out") }}</button></form>
   {% endif %}
 </header>
 <main class="{% block mainclass %}{% endblock %}">
@@ -25,4 +25,14 @@
     {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
   {% endwith %}
   {% block body %}{% endblock %}
-</main></body></html>
+</main>
+<script>
+document.querySelectorAll('.pwtoggle').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var i = document.getElementById(b.dataset.for), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.textContent = show ? b.dataset.hide : b.dataset.show;
+  });
+});
+</script>
+</body></html>

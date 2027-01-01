@@ -49,7 +49,8 @@ def slots():
             flash(tr_err(e), "error")
         return redirect(url_for("admin.slots"))
     return render_template("admin/slots.html", centre=centre, today=today(),
-                           slots=bk.slots_with_availability(db, centre["id"]))
+                           slots=bk.slots_with_availability(db, centre["id"]),
+                           booked=bk.bookings_by_slot(db, centre["id"]))
 
 
 @bp.route("/booking/<int:booking_id>")

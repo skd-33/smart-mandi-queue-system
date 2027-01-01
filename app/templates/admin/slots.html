@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_macros.html" import badge with context %}
 {% block body %}
 <h1>{{ _("Slots") }}</h1>
 <form method="post" class="card">
@@ -8,6 +8,9 @@
   <div><label>{{ _("Capacity") }}</label><input type="number" name="capacity" min="1" max="500" value="5" required></div></div>
   <p><button class="btn">{{ _("Create slot") }}</button></p>
 </form>
-<div class="tablewrap"><table><tr><th>{{ _("Date") }}</th><th>{{ _("Time") }}</th><th>{{ _("Booked / capacity") }}</th></tr>
-{% for s in slots %}<tr><td>{{ s.date }}</td><td>{{ s.start }}–{{ s.end }}</td><td>{{ s.taken }} / {{ s.capacity }}</td></tr>{% endfor %}</table></div>
+<div class="tablewrap"><table><tr><th>{{ _("Date") }}</th><th>{{ _("Time") }}</th><th>{{ _("Booked / capacity") }}</th><th>{{ _("Farmers booked") }}</th></tr>
+{% for s in slots %}<tr><td>{{ s.date }}</td><td>{{ s.start }}–{{ s.end }}</td><td>{{ s.taken }} / {{ s.capacity }}</td>
+<td>{% set bl = booked.get(s.id, []) %}{% if bl %}<details><summary>{{ _("{n} booked", n=bl|length) }}</summary>
+{% for b in bl %}<div class="bk"><b>{{ b.token }}</b> · {{ tr_data(b.farmer_name) }} · {{ b.phone }}<br><span class="mut">{{ _(b.crop) }}, {{ '%g'|format(b.declared_qty) }} {{ _(b.unit) }}</span> {{ badge(b.status) }}</div>{% endfor %}</details>
+{% else %}<span class="mut">{{ _("Nobody has booked this slot yet.") }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
 {% endblock %}

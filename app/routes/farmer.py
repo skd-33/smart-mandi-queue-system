@@ -41,7 +41,13 @@ def book():
         except ServiceError as e:
             flash(tr_err(e), "error")
     slots = bk.slots_with_availability(db, farmer_id=u["id"], open_only=True)
-    return render_template("farmer/book.html", slots=slots, crops=bk.CROPS)
+    dates = bk.open_dates(slots)
+    # date-first booking: pick a date the mandi owner has opened, then a slot on that date
+    chosen = request.args.get("date") or request.form.get("date")
+    if chosen not in [d for d, _left in dates]:
+        chosen = next((d for d, left in dates if left > 0), dates[0][0] if dates else None)
+    return render_template("farmer/book.html", slots=[s for s in slots if s["date"] == chosen], dates=dates,
+                           chosen=chosen, crops=bk.CROPS)
 
 
 @bp.route("/booking/<int:booking_id>")

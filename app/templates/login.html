@@ -1,12 +1,18 @@
-{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import password_field with context %}{% block mainclass %}narrow{% endblock %}
 {% block body %}
-<h1>{{ _("Log in") }}</h1>
+<div class="tabs">
+  <a href="{{ url_for('auth.login') }}" class="{{ 'on' if role == 'farmer' }}">🌾 {{ _("Farmer") }}</a>
+  <a href="{{ url_for('auth.admin_login') }}" class="{{ 'on' if role == 'admin' }}">🏢 {{ _("Mandi owner") }}</a>
+</div>
+<h1>{{ _("Farmer login") if role == 'farmer' else _("Mandi owner login") }}</h1>
 <form class="card" method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label for="phone">{{ _("Mobile number") }}</label><input id="phone" name="phone" inputmode="numeric" maxlength="10" required>
-  <label for="pw">{{ _("Password") }}</label><input id="pw" name="password" type="password" required>
+  {{ password_field("pw", _("Password")) }}
   <p><button class="btn block">{{ _("Log in") }}</button></p>
-  <p class="mut">{{ _("New farmer?") }} <a href="{{ url_for('auth.register') }}">{{ _("Register here") }}</a></p>
+  {% if role == 'farmer' %}<p class="mut">{{ _("New farmer?") }} <a href="{{ url_for('auth.register') }}">{{ _("Register here") }}</a></p>{% endif %}
 </form>
-{% if config.SHOW_DEMO_LOGINS %}<div class="demo"><b>{{ _("Demo accounts") }}</b> {{ _("(seed data)") }}<br>{{ _("Admin") }}: 9000000001 / admin123<br>{{ _("Farmer") }}: 9000000002 / demo123</div>{% endif %}
+{% if config.SHOW_DEMO_LOGINS %}<div class="demo"><b>{{ _("Demo accounts") }}</b> {{ _("(seed data)") }}<br>
+{% if role == 'admin' %}{{ _("Mandi owner") }}: 9000000001 / admin123
+{% else %}Manjunath Gowda: 9000000002 / manjunath@123<br>Basavaraj Patil: 9000000003 / basavaraj@123<br>Lakshmi Naik: 9000000004 / lakshmi@123{% endif %}</div>{% endif %}
 {% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block body %}
+<h1>{{ _(title) }}</h1>
+<div class="card"><p>{{ _(text) }}</p><a class="btn block" href="/">{{ _("Go to home page") }}</a></div>
+{% endblock %}

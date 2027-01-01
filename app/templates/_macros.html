@@ -1,5 +1,5 @@
 {% macro badge(status) -%}
-<span class="badge {% if status in ('WAITING','ON_HOLD','ARRIVED') %}wait{% elif status in ('CANCELLED','MISSED','REJECTED') %}bad{% endif %}">{{ LABELS[status] }}</span>
+<span class="badge {% if status in ('WAITING','ON_HOLD','ARRIVED') %}wait{% elif status in ('CANCELLED','MISSED','REJECTED') %}bad{% endif %}">{{ _(LABELS[status]) }}</span>
 {%- endmacro %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
 {% macro timeline(status) %}
@@ -7,7 +7,7 @@
 <ol class="steps">
 {% for s in TIMELINE %}
   <li class="{{ 'done' if loop.index0 < idx or status == 'COMPLETED' else ('now' if loop.index0 == idx else '') }}">
-    <span class="dot">{% if loop.index0 < idx or status == 'COMPLETED' %}✓{% endif %}</span>{{ LABELS[s] }}</li>
+    <span class="dot">{% if loop.index0 < idx or status == 'COMPLETED' %}✓{% endif %}</span>{{ _(LABELS[s]) }}</li>
 {% endfor %}
 </ol>
 {% endmacro %}

@@ -125,3 +125,7 @@ flask --app app create-admin
 - **Error log:** On the **Web** tab, check the **Error log** link if the site shows "Something went wrong".
 - **`RuntimeError: Set a strong SECRET_KEY...`:** Confirm `os.environ['SECRET_KEY']` is set **before** `from run import app as application` in the WSGI file.
 - **Database path errors:** Ensure the `instance/` directory exists and `DATABASE_PATH` is an absolute path inside `/home/<YOUR_USERNAME>/...` so SQLite persists across reloads.
+
+## Updating the live site later
+In a Bash console: `cd ~/smart-mandi-queue-system && git pull`, then press **Reload** on the Web tab.
+The database is not touched by updates (no schema changes), so existing users and bookings are kept.

@@ -1,6 +1,7 @@
 """Status state machine (Table 4.2 of the report). The only code allowed to
 change a booking's status; every change writes a status_history row."""
 from app.db import now, today, transaction
+from app.i18n import note_code
 from app.services import ServiceError, parse_qty
 
 SLOT_BOOKED, CONFIRMED, ARRIVED, WAITING = "SLOT_BOOKED", "CONFIRMED", "ARRIVED", "WAITING"
@@ -40,13 +41,13 @@ def _apply(db, booking, new, actor_id, extra_sql=""):
     """Validate + apply one transition. Caller owns the transaction."""
     old = booking["status"]
     if new not in TRANSITIONS.get(old, set()):
-        raise ServiceError(f"Cannot change status from '{LABELS[old]}' to '{LABELS[new]}'.")
+        raise ServiceError("Cannot change status from '{old}' to '{new}'.", old=LABELS[old], new=LABELS[new])
     db.execute(f"UPDATE bookings SET status = ?{extra_sql} WHERE id = ?", (new, booking["id"]))
     db.execute(
         "INSERT INTO status_history (booking_id, old_status, new_status, changed_by, changed_at)"
         " VALUES (?, ?, ?, ?, ?)", (booking["id"], old, new, actor_id, now()))
     db.execute("INSERT INTO notifications (user_id, message, created_at) VALUES (?, ?, ?)",
-               (booking["farmer_id"], f"Booking {booking['token']}: {LABELS[new]}", now()))
+               (booking["farmer_id"], note_code("status", booking["token"], new), now()))
 
 
 def change_status(db, booking_id, new, actor):

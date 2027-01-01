@@ -1,12 +1,13 @@
 {% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
 {% block body %}
-<h1>Farmer registration</h1>
+<h1>{{ _("Farmer registration") }}</h1>
 <form class="card" method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <label for="n">Your name</label><input id="n" name="name" required>
-  <label for="p">Mobile number</label><input id="p" name="phone" inputmode="numeric" maxlength="10" required>
-  <label for="w">Password (6+ characters)</label><input id="w" name="password" type="password" required>
-  <p class="mut">We do not ask for Aadhaar, bank details or any other ID.</p>
-  <p><button class="btn block">Register</button></p>
+  <label for="n">{{ _("Your name") }}</label><input id="n" name="name" required>
+  <label for="p">{{ _("Mobile number") }}</label><input id="p" name="phone" inputmode="numeric" maxlength="10" required>
+  <label for="w">{{ _("Password (6+ characters)") }}</label><input id="w" name="password" type="password" required>
+  <p class="mut">{{ _("We do not ask for Aadhaar, bank details or any other ID.") }}</p>
+  <p><button class="btn block">{{ _("Register") }}</button></p>
+  <p class="mut">{{ _("Log in") }}: <a href="{{ url_for('auth.login') }}">{{ _("Mobile number") }}</a></p>
 </form>
 {% endblock %}

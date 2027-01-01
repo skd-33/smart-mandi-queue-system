@@ -5,6 +5,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.db import get_db
+from app.i18n import tr
 from app.routes import current_user
 
 bp = Blueprint("auth", __name__)
@@ -45,9 +46,9 @@ def register():
             else:
                 db.execute("INSERT INTO users (name, phone, password_hash, role) VALUES (?,?,?,'farmer')",
                            (name, phone, generate_password_hash(pw)))
-                flash("Registered. Please log in.", "ok")
+                flash(tr("Registered. Please log in."), "ok")
                 return redirect(url_for("auth.login"))
-        flash(err, "error")
+        flash(tr(err), "error")
     return render_template("register.html")
 
 
@@ -61,7 +62,7 @@ def login():
         phone = request.form.get("phone", "").strip()
         row = get_db().execute("SELECT * FROM users WHERE phone = ?", (phone,)).fetchone()
         if row is None or not check_password_hash(row["password_hash"], request.form.get("password", "")):
-            flash("Wrong mobile number or password.", "error")
+            flash(tr("Wrong mobile number or password."), "error")
         else:
             session.clear()
             session["user_id"] = row["id"]

@@ -44,3 +44,6 @@ th{background:var(--g-l);font-size:.85rem;text-transform:uppercase;letter-spacin
 .note{font-size:.9rem;color:var(--mut);background:var(--amb-l);border-radius:10px;padding:8px 12px}
 .demo{font-size:.85rem;background:#fff;border:1px dashed var(--g);border-radius:10px;padding:10px;margin-top:14px}
 @media(min-width:700px){.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+.top a.langsw{border:1px solid rgba(255,255,255,.7);border-radius:99px;padding:3px 12px;text-decoration:none}
+html[lang=kn] body,html[lang=kn] input,html[lang=kn] select,html[lang=kn] button{font-family:"Noto Sans Kannada","Nirmala UI",Tunga,system-ui,sans-serif}
+html[lang=kn] body{line-height:1.65}

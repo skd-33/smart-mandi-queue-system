@@ -1,17 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="{{ lang }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Smart Mandi{% endblock %}</title>
+<title>{% block title %}{{ _("Smart Mandi") }}{% endblock %}</title>
 <link rel="icon" href="data:,">
+{% if lang == 'kn' %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600;700;800&display=swap">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head><body>
 <header class="top">
-  <a class="brand" href="/">🌾 Smart Mandi <small>(prototype)</small></a>
+  <a class="brand" href="/">🌾 {{ _("Smart Mandi") }} <small>{{ _("(prototype)") }}</small></a>
   {% if user %}
-    {% if user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">Dashboard</a><a href="{{ url_for('admin.slots') }}">Slots</a>
-    {% else %}<a href="{{ url_for('farmer.home') }}">My bookings</a><a href="{{ url_for('farmer.book') }}">Book a slot</a>{% endif %}
-    <span>{{ user.name }}</span>
-    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">Log out</button></form>
+    {% if user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">{{ _("Dashboard") }}</a><a href="{{ url_for('admin.slots') }}">{{ _("Slots") }}</a>
+    {% else %}<a href="{{ url_for('farmer.home') }}">{{ _("My bookings") }}</a><a href="{{ url_for('farmer.book') }}">{{ _("Book a slot") }}</a>{% endif %}
+    <span>{{ tr_data(user.name) }}</span>
+  {% endif %}
+  {% set other = 'en' if lang == 'kn' else 'kn' %}
+  <a class="langsw" href="{{ url_for('set_lang', code=other, next=request.full_path.rstrip('?')) }}" lang="{{ other }}" title="{{ _('Language') }}">{{ LANGS[other] }}</a>
+  {% if user %}
+    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">{{ _("Log out") }}</button></form>
   {% endif %}
 </header>
 <main class="{% block mainclass %}{% endblock %}">

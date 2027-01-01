@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from app.db import now, now_dt, today, transaction
+from app.i18n import note_code
 from app.services import ServiceError, parse_qty
 from app.services.status import RELEASED, SLOT_BOOKED
 
@@ -91,7 +92,7 @@ def create_booking(db, farmer_id, slot_id, crop, declared_qty, unit="kg"):
             db.execute("INSERT INTO status_history (booking_id, old_status, new_status, changed_by, changed_at)"
                        " VALUES (?, NULL, ?, ?, ?)", (bid, SLOT_BOOKED, farmer_id, now()))
             db.execute("INSERT INTO notifications (user_id, message, created_at) VALUES (?,?,?)",
-                       (farmer_id, f"Slot booked. Your token is {token}.", now()))
+                       (farmer_id, note_code("booked", token), now()))
     except sqlite3.IntegrityError:  # lost a race on UNIQUE(farmer_id, slot_id)
         raise ServiceError("You already have a booking for this slot, or it was just taken. Please try again.")
     return bid

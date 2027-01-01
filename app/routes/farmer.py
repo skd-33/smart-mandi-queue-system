@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.db import get_db
+from app.i18n import tr, tr_err
 from app.routes import current_user, login_required
 from app.services import ServiceError, booking as bk, payment, queue, status as st
 
@@ -35,10 +36,10 @@ def book():
         try:
             bid = bk.create_booking(db, u["id"], request.form.get("slot_id", type=int),
                                     request.form.get("crop"), request.form.get("declared_qty"))
-            flash("Slot booked. Keep your token number.", "ok")
+            flash(tr("Slot booked. Keep your token number."), "ok")
             return redirect(url_for("farmer.booking", booking_id=bid))
         except ServiceError as e:
-            flash(str(e), "error")
+            flash(tr_err(e), "error")
     slots = bk.slots_with_availability(db, farmer_id=u["id"], open_only=True)
     return render_template("farmer/book.html", slots=slots, crops=bk.CROPS)
 
@@ -60,7 +61,7 @@ def booking(booking_id):
 def cancel(booking_id):
     try:
         st.change_status(get_db(), booking_id, st.CANCELLED, current_user())
-        flash("Booking cancelled.", "ok")
+        flash(tr("Booking cancelled."), "ok")
     except ServiceError as e:
-        flash(str(e), "error")
+        flash(tr_err(e), "error")
     return redirect(url_for("farmer.booking", booking_id=booking_id))

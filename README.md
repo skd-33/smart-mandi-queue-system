@@ -52,5 +52,10 @@ docs/           notes and diagrams
 run.py          local dev server
 ```
 
+## Languages
+English and Kannada (ಕನ್ನಡ). Use the language button in the header; the choice is remembered in a cookie, and a first visit follows the browser language.
+All text lives in `app/i18n.py` (English text is the key). To add or fix a translation, edit the `_KN` dictionary;
+`tests/test_i18n.py` fails if any text shown by the app has no Kannada entry.
+
 ## Not done yet / ideas
-Kannada and Hindi labels, SMS/WhatsApp alerts, QR check-in, multiple centres per admin, PostgreSQL, deployment.
+Hindi labels, SMS/WhatsApp alerts, QR check-in, multiple centres per admin, PostgreSQL, deployment.

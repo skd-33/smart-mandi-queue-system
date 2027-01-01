@@ -4,6 +4,7 @@ import secrets
 from flask import Flask, flash, redirect, request, session, url_for
 
 from app import db as dbm
+from app.i18n import tr
 
 
 def create_app(test_config=None):
@@ -37,8 +38,8 @@ def create_app(test_config=None):
             token = session.get("csrf")
             if not token or not secrets.compare_digest(token, request.form.get("csrf_token", "")):
                 # Usually a stale tab: another tab logged in/out, which replaces the shared session cookie.
-                flash("Your session changed (for example you logged in or out in another tab). "
-                      "Nothing was saved - please try again.", "error")
+                flash(tr("Your session changed (for example you logged in or out in another tab). "
+                         "Nothing was saved - please try again."), "error")
                 return redirect(url_for("auth.index"))
 
     @app.context_processor
@@ -47,6 +48,9 @@ def create_app(test_config=None):
             session["csrf"] = secrets.token_hex(16)
         from app.services import status as st
         return {"csrf_token": session["csrf"], "LABELS": st.LABELS, "TIMELINE": st.TIMELINE}
+
+    from app import i18n
+    i18n.init_app(app)
 
     from app.routes import admin, auth, farmer
     app.register_blueprint(auth.bp)

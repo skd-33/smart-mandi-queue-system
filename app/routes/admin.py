@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.db import get_db, today
+from app.i18n import tr, tr_err
 from app.routes import current_user, login_required
 from app.services import ServiceError, booking as bk, payment, queue, status as st
 
@@ -43,9 +44,9 @@ def slots():
         try:
             bk.create_slot(db, centre["id"], request.form.get("date"), request.form.get("start"),
                            request.form.get("end"), request.form.get("capacity"))
-            flash("Slot created.", "ok")
+            flash(tr("Slot created."), "ok")
         except ServiceError as e:
-            flash(str(e), "error")
+            flash(tr_err(e), "error")
         return redirect(url_for("admin.slots"))
     return render_template("admin/slots.html", centre=centre, today=today(),
                            slots=bk.slots_with_availability(db, centre["id"]))
@@ -88,9 +89,9 @@ def action(booking_id):
             payment.set_payment_status(db, booking_id, request.form.get("payment_status"), u)
         else:
             raise ServiceError("Unknown action.")
-        flash("Updated.", "ok")
+        flash(tr("Updated."), "ok")
     except ServiceError as e:
-        flash(str(e), "error")
+        flash(tr_err(e), "error")
     nxt = request.form.get("next", "")
     if not (nxt.startswith("/admin") and not nxt.startswith("//")):
         nxt = url_for("admin.booking", booking_id=booking_id)

@@ -1,37 +1,37 @@
 {% extends "base.html" %}{% from "_macros.html" import badge, timeline, csrf with context %}
 {% block body %}
 {% set A = url_for('admin.action', booking_id=b.id) %}
-<p><a href="{{ url_for('admin.dashboard', date=b.date) }}">← Back to dashboard</a></p>
+<p><a href="{{ url_for('admin.dashboard', date=b.date) }}">{{ _("← Back to dashboard") }}</a></p>
 <h1>{{ b.token }} {{ badge(b.status) }}</h1>
 <div class="grid2">
-<div class="card"><b>{{ b.farmer_name }}</b> · {{ b.phone }}<br>{{ b.date }} · {{ b.start }}–{{ b.end }}<br>{{ b.crop }} · declared {{ '%g'|format(b.declared_qty) }} {{ b.unit }}
-  {% if pos %}<p class="mut">Queue position</p><div class="big">{{ pos }}</div>{% endif %}
+<div class="card"><b>{{ b.farmer_name }}</b> · {{ b.phone }}<br>{{ b.date }} · {{ b.start }}–{{ b.end }}<br>{{ _(b.crop) }} · {{ _("declared {qty} {unit}", qty='%g'|format(b.declared_qty), unit=_(b.unit)) }}
+  {% if pos %}<p class="mut">{{ _("Queue position") }}</p><div class="big">{{ pos }}</div>{% endif %}
   {{ timeline(b.status) }}</div>
 <div>
-<div class="card"><b>Actions</b><div class="actions" style="margin-top:8px">
-{% macro act(name, label, cls='') %}<form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="{{ name }}"><button class="btn sm {{ cls }}">{{ label }}</button></form>{% endmacro %}
+<div class="card"><b>{{ _("Actions") }}</b><div class="actions" style="margin-top:8px">
+{% macro act(name, label, cls='') %}<form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="{{ name }}"><button class="btn sm {{ cls }}">{{ _(label) }}</button></form>{% endmacro %}
 {% if b.status == 'SLOT_BOOKED' %}{{ act('confirm','Confirm') }}{% endif %}
 {% if b.status == 'CONFIRMED' %}{{ act('checkin','Check in') }}{{ act('miss','Mark missed','sec') }}{% endif %}
 {% if b.status == 'WAITING' %}{{ act('weigh','Start weighing') }}{{ act('hold','Put on hold','sec') }}{% endif %}
 {% if b.status == 'ON_HOLD' %}{{ act('resume','Resume weighing') }}{% endif %}
 {% if b.status == 'WEIGHING' %}{{ act('hold','Put on hold','sec') }}{{ act('reject','Reject crop','warn') }}{% endif %}
 {% if b.status in ('SLOT_BOOKED','CONFIRMED') %}{{ act('cancel','Cancel','warn') }}{% endif %}
-{% if not nxt %}<span class="mut">No further status changes.</span>{% endif %}
+{% if not nxt %}<span class="mut">{{ _("No further status changes.") }}</span>{% endif %}
 </div></div>
 {% if b.status == 'WEIGHING' %}
-<div class="card"><b>Weighing</b>
+<div class="card"><b>{{ _("Weighing") }}</b>
 <form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="quantity">
-<label>Measured quantity ({{ b.unit }})</label><input name="measured_qty" type="number" step="any" min="0.01" value="{{ b.measured_qty or '' }}" required>
-<p><button class="btn sm sec">Save quantity</button></p></form>
-<form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="complete"><button class="btn block" {{ 'disabled' if not b.measured_qty }}>Complete procurement</button></form></div>
-{% elif b.measured_qty %}<div class="card">Measured: <b>{{ '%g'|format(b.measured_qty) }} {{ b.unit }}</b></div>{% endif %}
-<div class="card"><b>Payment status</b> (record only, no money moves)
+<label>{{ _("Measured quantity ({unit})", unit=_(b.unit)) }}</label><input name="measured_qty" type="number" step="any" min="0.01" value="{{ b.measured_qty or '' }}" required>
+<p><button class="btn sm sec">{{ _("Save quantity") }}</button></p></form>
+<form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="complete"><button class="btn block" {{ 'disabled' if not b.measured_qty }}>{{ _("Complete procurement") }}</button></form></div>
+{% elif b.measured_qty %}<div class="card">{{ _("Measured:") }} <b>{{ '%g'|format(b.measured_qty) }} {{ _(b.unit) }}</b></div>{% endif %}
+<div class="card"><b>{{ _("Payment status") }}</b> {{ _("(record only, no money moves)") }}
 <form method="post" action="{{ A }}">{{ csrf() }}<input type="hidden" name="action" value="payment">
-<select name="payment_status">{% for p in payments %}<option {{ 'selected' if p == b.payment_status }}>{{ p }}</option>{% endfor %}</select>
-<p><button class="btn sm">Update payment status</button></p></form>
-{% if b.status != 'COMPLETED' %}<p class="mut">Can move past Pending only after procurement is completed.</p>{% endif %}</div>
+<select name="payment_status">{% for p in payments %}<option value="{{ p }}" {{ 'selected' if p == b.payment_status }}>{{ _(p) }}</option>{% endfor %}</select>
+<p><button class="btn sm">{{ _("Update payment status") }}</button></p></form>
+{% if b.status != 'COMPLETED' %}<p class="mut">{{ _("Can move past Pending only after procurement is completed.") }}</p>{% endif %}</div>
 </div></div>
-<h2>Status history</h2>
-<div class="tablewrap"><table><tr><th>When</th><th>From</th><th>To</th><th>By</th></tr>
-{% for h in history %}<tr><td>{{ h.changed_at.replace('T',' ') }}</td><td>{{ LABELS[h.old_status] if h.old_status else '—' }}</td><td>{{ LABELS[h.new_status] }}</td><td>{{ h.actor }}</td></tr>{% endfor %}</table></div>
+<h2>{{ _("Status history") }}</h2>
+<div class="tablewrap"><table><tr><th>{{ _("When") }}</th><th>{{ _("From") }}</th><th>{{ _("To") }}</th><th>{{ _("By") }}</th></tr>
+{% for h in history %}<tr><td>{{ h.changed_at.replace('T',' ') }}</td><td>{{ _(LABELS[h.old_status]) if h.old_status else '—' }}</td><td>{{ _(LABELS[h.new_status]) }}</td><td>{{ tr_data(h.actor) }}</td></tr>{% endfor %}</table></div>
 {% endblock %}

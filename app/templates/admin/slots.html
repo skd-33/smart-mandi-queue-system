@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Slots</h1>
+<h1>{{ _("Slots") }}</h1>
 <form method="post" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <div class="row"><div><label>Date</label><input type="date" name="date" min="{{ today }}" value="{{ today }}" required></div>
-  <div><label>Start</label><input type="time" name="start" required></div><div><label>End</label><input type="time" name="end" required></div>
-  <div><label>Capacity</label><input type="number" name="capacity" min="1" max="500" value="5" required></div></div>
-  <p><button class="btn">Create slot</button></p>
+  <div class="row"><div><label>{{ _("Date") }}</label><input type="date" name="date" min="{{ today }}" value="{{ today }}" required></div>
+  <div><label>{{ _("Start") }}</label><input type="time" name="start" required></div><div><label>{{ _("End") }}</label><input type="time" name="end" required></div>
+  <div><label>{{ _("Capacity") }}</label><input type="number" name="capacity" min="1" max="500" value="5" required></div></div>
+  <p><button class="btn">{{ _("Create slot") }}</button></p>
 </form>
-<div class="tablewrap"><table><tr><th>Date</th><th>Time</th><th>Booked / capacity</th></tr>
+<div class="tablewrap"><table><tr><th>{{ _("Date") }}</th><th>{{ _("Time") }}</th><th>{{ _("Booked / capacity") }}</th></tr>
 {% for s in slots %}<tr><td>{{ s.date }}</td><td>{{ s.start }}–{{ s.end }}</td><td>{{ s.taken }} / {{ s.capacity }}</td></tr>{% endfor %}</table></div>
 {% endblock %}
